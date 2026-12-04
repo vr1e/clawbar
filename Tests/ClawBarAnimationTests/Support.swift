@@ -133,7 +133,7 @@ struct Sprites {
     }
 }
 
-/// A scenario's frames, as the recorder sees them before it blanks the caption.
+/// A scenario's frames as the engine makes them; the recorder draws them without the developer caption.
 func replay(_ s: RecordScenario, seed: UInt64, numberWidth: Double = 32) -> [AnimationFrame] {
     let run = ScenarioRun(s, seed: seed)
     var frames: [AnimationFrame] = []

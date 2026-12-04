@@ -15,6 +15,18 @@ import ClawBarShared
         #expect(a.count == Scenarios.frameCount(Scenarios.script(scenario)))
     }
 
+    /// The recorder draws the engine's frame after a tick's due steps, so they must leave it as the tick made it.
+    @Test(arguments: RecordScenario.allCases)
+    func aTicksDueStepsLeaveTheEnginesFrameAsTheTickMadeIt(_ scenario: RecordScenario) {
+        let run = ScenarioRun(scenario, seed: 2026)
+        var n = 0
+        while let f = run.next(CardMeasure(numberWidth: 32)) {
+            #expect(f.animation == run.card.frame, "frame \(n)")
+            n += 1
+        }
+        #expect(n > 90)
+    }
+
     @Test func anotherSeedChangesTheRun() {
         #expect(replay(.clicks, seed: 1) != replay(.clicks, seed: 2))
     }
@@ -65,7 +77,7 @@ import ClawBarShared
         #expect(shown[1] == 6 && shown.contains(0))
         // record-gif.ps1 only sets drainT, so the entrance act plays on in place instead of being cut short.
         #expect(frames[1 ... 4].allSatisfy { $0.spriteRect.minX == frames[0].spriteRect.minX })
-        // The drain is a developer state, so the caption shows until the recorder blanks it.
+        // The drain is a developer state, so the frame carries the caption; the recorder draws without it.
         #expect(frames[150].devCaption == "dev · limit reached")
         #expect(frames.last!.hearts == HeartsFrame(visible: true, shownHalves: 6, tooltip: "full of energy · 90% of the session limit left"))
         #expect(frames.last!.devCaption.isEmpty)

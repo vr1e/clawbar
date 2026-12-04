@@ -210,23 +210,3 @@ extension ClawdFrame {
         )
     }()
 }
-
-extension SkyFrame {
-    /// A partly cloudy midday: the sun high on its arc and one cloud.
-    public static let sample = SkyFrame(
-        top: RGBA("#004A8CCB"),
-        bottom: RGBA("#2E6FA8D8"),
-        ops: [
-            .radialGlow(CGRect(x: 108, y: 5, width: 20, height: 20), inner: RGBA("#40FDE68A"), outer: RGBA("#00FDE68A"), opacity: 0.4),
-            .rects(
-                PixelArt.rects(["..###..", ".#####.", "#######", "#######", "#######", ".#####.", "..###.."],
-                               value: "#", px: 1.4, py: 1.4, origin: CGPoint(x: 113.1, y: 10.1)),
-                RGBA("#FFFDE68A"), opacity: 0.4
-            ),
-            .rects(
-                PixelArt.rects(["..###...", ".######.", "########"], value: "#", px: 2, py: 2, origin: CGPoint(x: 40, y: 8)),
-                RGBA("#FFB4B4BC"), opacity: 0.65
-            ),
-        ]
-    )
-}

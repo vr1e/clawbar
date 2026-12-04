@@ -23,19 +23,13 @@ enum Recorder {
 
     static func record(_ s: RecordScenario, maxFrames: Int = .max, seed: UInt64 = 42) -> [CGImage] {
         let run = ScenarioRun(s, seed: seed)
-        let layout = LayoutModel()
-        // A first pass measures the number, which sets the play area Clawd walks in.
-        _ = CardRenderer.render(CardRenderer.input(run.card), scale: 1, layout: layout)
-
+        let laidOut = LaidOutCard.offscreen(run.card, scale: 1, developerCaption: false)
         var cards: [CGImage] = []
         var cropHeight: Int?
-        while cards.count < maxFrames, let f = run.next(layout.measure(scale: 1)) {
-            var card = CardRenderer.input(run.card)
-            // The tick's frame, before the steps it made due; the recorder collapses the developer caption.
-            card.animation = f.animation
-            card.animation.clawd.devCaption = ""
-            guard let image = CardRenderer.render(card, scale: 1, layout: layout) else { break }
-            if run.crop, cropHeight == nil, let reset = layout.rects[.part(.reset)] {
+        while cards.count < maxFrames, run.next(laidOut.measure) != nil {
+            laidOut.sync()
+            guard let image = laidOut.draw() else { break }
+            if run.crop, cropHeight == nil, let reset = laidOut.rects[.part(.reset)] {
                 cropHeight = Int(((reset.maxY + 9) * 2).rounded(.up))
             }
             cards.append(image)
