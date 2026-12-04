@@ -1,6 +1,5 @@
-// The built-in skins of clawd-usage-winwidget 1.19.0's `skins/` folder (MIT, see LICENSE), copied as they are but for
-// ClawBar's redraws with `under:`: Astronaut, Dracula crab, Nerd, Netrunner, Orange parka, Skeleton crab, Square pants
-// and Zombie crab.
+// The built-in skins of clawd-usage-winwidget 1.19.0's `skins/` folder (MIT, see LICENSE), copied as they are; the ones
+// with an `under:` line are ClawBar's redraws.
 
 /// The skins that ship with ClawBar: Classic, then upstream's files in `Get-Skins`' order, by file name.
 public enum BuiltInSkin: String, Sendable, CaseIterable {
@@ -81,7 +80,7 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             body: #CFC8DC
             eyes: #DC2626
             top: -1
-            under: h
+            under: hd
             h: #3B3350
             c: #5B21B6
             r: #B91C1C
@@ -194,13 +193,14 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
         case .nerd: #"""
             ---
             name: Nerd
-            top: 1
-            under: g
+            top: 0
+            under: fg
             f: #1F2937
             w: #F8FAFC
             g: #80DBEAFE
             ---
             ...fffff...fffff..
+            ...fgggf...fgggf..
             ...fgggffwffgggf..
             ...fgggf...fgggf..
             ...fffff...fffff..
@@ -332,7 +332,7 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ---
             name: Skeleton crab
             body: #E7E5E4
-            eyes: #F8FAFC
+            eyes: #F97316
             top: 0
             under: s
             s: #1C1917
@@ -340,9 +340,9 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ---
             ..................
             ....sss.....sss...
-            ....sss.....sss...
             ....sss..k..sss...
             ....sss.k.k.sss...
+            ....sss.....sss...
             ..................
             .....kkkkkkkkk....
             ......k.k.k.k.....
@@ -424,7 +424,7 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             body: #84A66B
             eyes: #FDE68A
             top: -1
-            under: pqsd
+            under: pqsdr
             p: #F9A8D4
             q: #EC4899
             s: #34482A

@@ -32,6 +32,11 @@ struct SpriteGeometry: Sendable, Equatable {
     var sand: [CGRect] = []
     /// One per layer of the skin, in its order; a hat reaches above the box.
     var accessories: [[CGRect]] = []
+
+    /// The skin's layers that go beneath the eyes, or the ones over them, each with its colour.
+    func accessories(of skin: Skin, under: Bool) -> [([CGRect], RGBA)] {
+        zip(accessories, skin.layers).filter { $0.1.under == under }.map { ($0.0, $0.1.color) }
+    }
 }
 
 /// mascot.ps1's glyph rasterizer with its geometry cache, kept per engine so no static state mutates.

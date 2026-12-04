@@ -13,14 +13,11 @@ public enum ClawdPreview {
         return CGRect(x: 0, y: top, width: ClawdTables.boxWidth, height: feet - top)
     }
 
-    /// Body, eyes and the skin's accessories in the engine's order, in the 36 × 26.4 sprite box's coordinates; a hat
-    /// reaches above it.
+    /// Body, eyes and the skin's accessories in the engine's order, in the 36 × 26.4 sprite box's coordinates.
     public static func standing(in skin: Skin) -> [DrawOp] {
         let geo = ClawdSprite.render(ClawdPose(), skin: skin)
-        func accessories(under: Bool) -> [([CGRect], RGBA)] {
-            zip(geo.accessories, skin.layers).filter { $0.1.under == under }.map { ($0.0, $0.1.color) }
-        }
-        let layers = [(geo.body, skin.body)] + accessories(under: true) + [(geo.eyes, skin.eyes)] + accessories(under: false)
+        let layers = [(geo.body, skin.body)] + geo.accessories(of: skin, under: true) + [(geo.eyes, skin.eyes)]
+            + geo.accessories(of: skin, under: false)
         return layers.filter { !$0.0.isEmpty }.map { .rects($0.0, $0.1, opacity: 1) }
     }
 }
