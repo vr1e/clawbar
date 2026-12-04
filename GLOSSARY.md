@@ -53,7 +53,7 @@ The decisions of what the card shows: the presenter's view state and the animati
 _Avoid_: composer, widget engine (the widget includes the menu bar item), controller
 
 **Laid-out card**:
-The card engine's output put into the card's views and measured. It copies what the engine has into what the views observe, each only when it changed, keeps the rects the card published and the pointer, and derives the regions and the chart's readout from them. The widget panel, the offscreen renderer behind `--snapshot` and `--record`, and the tests each host its view and drive its engine.
+The card engine's output put into the card's views and measured. It copies what the engine has into what the views observe, each only when it changed, keeps the rects the card published and the pointer, and derives the regions and the chart's readout from them. The widget panel, the offscreen renderer behind `--snapshot` and `--record`, and the tests each host its view; whatever drives the engine (the live app, snapshot mode, the recorder, a test) syncs it after.
 _Avoid_: card host (the panel's content view), card model, card controller
 
 **Action**:

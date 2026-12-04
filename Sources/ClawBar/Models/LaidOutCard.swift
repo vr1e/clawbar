@@ -38,7 +38,6 @@ final class LaidOutCard {
     /// The card at its own size, for the driver to host.
     var view: LaidOutCardView { LaidOutCardView(app: app, animation: animation, layout: layout) }
 
-    /// The global scale k.
     var scale: Double {
         get { app.scale }
         set {

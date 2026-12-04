@@ -321,8 +321,8 @@ enum SnapshotMode {
         let engine = engine(for: c, lang: lang)
         // Laid out first: the number sets the play area Clawd walks in, and the card's size what a scene covers.
         let renderer = CardRenderer(engine, scale: k)
-        settle(engine, c, measure: renderer.card.measure)
-        renderer.card.sync()
+        settle(engine, c, measure: renderer.laidOut.measure)
+        renderer.laidOut.sync()
         return (engine, renderer)
     }
 
