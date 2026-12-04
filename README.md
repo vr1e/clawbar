@@ -112,7 +112,7 @@ the file is not valid JSON, ClawBar runs on the defaults and the widget's last-u
 
 **Open your skins folder** in Settings › Look opens `~/Library/Application Support/ClawBar/skins`. Put a `.txt` file
 there and pick it from the skin menu; its file name, lowercased, is what `skin` names, and the same name as a built-in
-skin replaces that one. Edits show on the next refresh. The format is the original's:
+skin replaces that one. Edits show on the next refresh. The format is the original's, with one key more, `under`:
 
 ```
 ---
@@ -131,7 +131,9 @@ r: #DC2626
 
 `name`, `body` and `eyes` are optional. Every one-letter key is a colour (`#RRGGBB` or `#AARRGGBB`) for that letter in
 the art below; any other character is empty. The art is 18 pixels wide, as Clawd, and sits right on his head; `top: 1`
-(any row number) puts its first row elsewhere, counted from his top row. Clawd himself, `#` the body, `o` the eyes:
+(any row number) puts its first row elsewhere, counted from his top row. `under: kr` draws those letters beneath his
+eyes instead of over them, so he still blinks on a visor or in a socket; the original skips the key and draws them over
+the eyes like the rest. Clawd himself, `#` the body, `o` the eyes:
 
 ```
   0 ...#############..
@@ -215,7 +217,7 @@ ClawBar ports clawd-usage-winwidget 1.3.0 and has been checked against every rel
 | Feature | In ClawBar | Notes |
 |---|---|---|
 | Usage limits | ✅ Ported differently | A stricter token-free check, more reset-time formats and a row for every model's week. |
-| Sessions | ✅ Ported differently | Refreshed every 2 s, and stricter about what counts as a session. Not yet: Sessions from other machines. |
+| Sessions | ✅ Ported differently | Refreshed every 2 s, and stricter about what counts as a session. Not ported: Sessions from other machines. |
 | Clawd and his hearts | ✅ Ported | |
 | Sky and weather | ✅ Ported differently | The sky keeps the weather location's time zone, and its moon is closer to the real one. |
 | Service status | ✅ Ported | |
@@ -226,7 +228,7 @@ ClawBar ports clawd-usage-winwidget 1.3.0 and has been checked against every rel
 | Languages | ✅ Ported differently | English is worded for macOS and German is added. Not ported: Russian; French; Brazilian Portuguese; Spanish. |
 | The widget's own version and updates | ✅ Ported differently | It shows ClawBar's version and opens its release notes. Not ported: Self-update from GitHub releases. |
 | 7-day history | ✅ Ported differently | The chart spans the bars' width, starts empty, and breaks its lines after a pause that grows with the probe interval; the top projects keep folders of the same name apart and weigh each reply at its model's list price; the hover's busiest project is the local hour's, not the UTC hour's. |
-| Themes and skins | ✅ Ported differently | Classic by default, picked from a menu in Settings › Look, as are the skins; Space's model weeks are pink; your own skin under a built-in's name keeps its own name; the pattern is on the widget alone; the scenes keep moving with Clawd hidden, at one pace; Space's ship flies in from the left edge; Halloween's scare plays with Clawd hidden, without his jump; Cyberpunk's 20:77 secret doesn't play with Clawd hidden; Cyberpunk's rain falls. |
+| Themes and skins | ✅ Ported differently | Classic by default, picked from a menu in Settings › Look, as are the skins; Space's model weeks are pink; your own skin under a built-in's name keeps its own name; the pattern is on the widget alone; the scenes keep moving with Clawd hidden, at one pace; Space's ship flies in from the left edge; Halloween's scare plays with Clawd hidden, without his jump; Cyberpunk's 20:77 secret doesn't play with Clawd hidden; Cyberpunk's rain falls; a skin can draw colours beneath Clawd's eyes, and eight built-in skins are redrawn with it. |
 | Settings window | ✅ Ported differently | A native window with Look and Widget tabs, opened from the menu; Look has the language, the theme and Clawd's skin. Not ported: A tab for Claude Code's own settings. |
 | Clawd's panel: chat, reminders, lists and tasks | ➖ Not ported | ClawBar keeps to usage, sessions and Clawd. |
 | PC tips | ➖ Not ported | They look over a Windows PC. |
@@ -256,6 +258,8 @@ ClawBar ports clawd-usage-winwidget 1.3.0 and has been checked against every rel
   shifted until the next glitch. Cyberpunk's neon rain falls, where the original's drops never start.
 - A skin dresses the widget's Clawd; the menu bar's and Clawd Run's keep his own colours. Your own skin under a
   built-in skin's name shows its own `name:` in Settings, where the original keeps the built-in's translated one.
+  A skin can draw colours beneath his eyes (`under:`), which the original's can't, and eight built-in skins are
+  redrawn with it: Astronaut, Dracula crab, Nerd, Netrunner, Orange parka, Skeleton crab, Square pants and Zombie crab.
 - When the widget grows (details, size, more sessions) or Settings switches to a taller tab, the window moves up or
   left just enough to stay on screen, where the original's widget grows past the screen's edge.
 - The menu bar item's tooltip gives every limit a line of its own, each model's week included, with the time left

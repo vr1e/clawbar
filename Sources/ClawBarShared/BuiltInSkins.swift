@@ -1,4 +1,6 @@
-// The built-in skins of clawd-usage-winwidget 1.19.0's `skins/` folder, copied as they are (MIT, see LICENSE).
+// The built-in skins of clawd-usage-winwidget 1.19.0's `skins/` folder (MIT, see LICENSE), copied as they are but for
+// ClawBar's redraws with `under:`: Astronaut, Dracula crab, Nerd, Netrunner, Orange parka, Skeleton crab, Square pants
+// and Zombie crab.
 
 /// The skins that ship with ClawBar: Classic, then upstream's files in `Get-Skins`' order, by file name.
 public enum BuiltInSkin: String, Sendable, CaseIterable {
@@ -21,8 +23,9 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ---
             name: Astronaut
             top: -4
+            under: g
             w: #F1F5F9
-            g: #6693C5FD
+            g: #5593C5FD
             h: #E6FFFFFF
             c: #94A3B8
             ---
@@ -30,10 +33,10 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ....wwgggggggww...
             ...wghhggggggggw..
             ..wghgggggggggggw.
-            ..wh............w.
-            ..w.............w.
-            ..w.............w.
-            ..w.............w.
+            ..whggggggggggggw.
+            ..wgggggggggggggw.
+            ..wgggggggggggggw.
+            ..wgggggggggggggw.
             ..ccccccccccccccc.
             """#
         case .bow: #"""
@@ -77,20 +80,22 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             name: Dracula crab
             body: #CFC8DC
             eyes: #DC2626
-            top: 0
-            k: #3F3F46
-            c: #4C1D95
+            top: -1
+            under: h
+            h: #3B3350
+            c: #5B21B6
             r: #B91C1C
+            d: #7F1D1D
             w: #F8FAFC
-            y: #FBBF24
             ---
-            ...kkkkkkkkkkkkk..
-            ...kk....k....kk..
             .c...............c
+            .c.hhhhhhhhhhhhh.c
+            .crhh...hhh...hhrc
+            .cr......h......rc
             .cr.............rc
-            .......w...w......
-            ..................
-            ...ccwwwwywwwwcc..
+            .cc.....ddd.....cc
+            .cc.....w.w.....cc
+            ...ccrwwrdrwwrcc..
             ...ccrwwwwwwwrcc..
             """#
         case .ears: #"""
@@ -190,13 +195,14 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ---
             name: Nerd
             top: 1
+            under: g
             f: #1F2937
             w: #F8FAFC
-            g: #A0FFFFFF
+            g: #80DBEAFE
             ---
             ...fffff...fffff..
-            ...fg..ffwffg..f..
-            ...f...f...f...f..
+            ...fgggffwffgggf..
+            ...fgggf...fgggf..
             ...fffff...fffff..
             """#
         case .netrunner: #"""
@@ -204,33 +210,36 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             name: Netrunner
             eyes: #5EF6FF
             top: -1
+            under: v
             k: #1E1B2E
             v: #FF0F172A
             c: #5EF6FF
             ---
             ....kkkckkkckkk...
             ..................
-            ..................
             ..kvvvvvvvvvvvvvk.
-            ..kvcccvvvvvcccvk.
+            ..kvvvvvvvvvvvvvk.
+            ..kvvvvvvvvvvvvvk.
             """#
         case .parka: #"""
             ---
             name: Orange parka
             body: #F97316
             top: -2
+            under: fs
             o: #EA580C
-            f: #B7804A
+            f: #8A4B1D
+            s: #D77757
             d: #78350F
             ---
-            ....ooooooooooo...
-            ..oofffffffffffoo.
-            ..of...........fo.
-            ..of...........fo.
-            ..of...........fo.
-            ..of...........fo.
-            ...fffffffffffff..
-            .......d...d......
+            .....ooooooooo....
+            ...oofffffffffoo..
+            ..oofsssssssssfoo.
+            ..ofsssssssssssfo.
+            ..ofsssssssssssfo.
+            ..ofsssssssssssfo.
+            ...ffsssssssssff..
+            ....fffffffffff...
             .......d...d......
             """#
         case .party: #"""
@@ -323,38 +332,41 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
             ---
             name: Skeleton crab
             body: #E7E5E4
-            eyes: #141416
+            eyes: #F8FAFC
             top: 0
+            under: s
+            s: #1C1917
             k: #1C1917
             ---
             ..................
+            ....sss.....sss...
+            ....sss.....sss...
+            ....sss..k..sss...
+            ....sss.k.k.sss...
             ..................
-            ......k.....k.....
-            ......k..k..k.....
-            .....k.k.k.k.k....
-            ...kkkkkk.kkkkkk..
-            ...k...........k..
-            ...kkkkkk.kkkkkk..
+            .....kkkkkkkkk....
+            ......k.k.k.k.....
             """#
         case .squarepants: #"""
             ---
             name: Square pants
             body: #FDE047
             top: 0
-            h: #CA8A04
+            under: wh
             w: #F8FAFC
+            h: #CA8A04
+            s: #F8FAFC
             r: #DC2626
-            k: #1F2937
             p: #92400E
             ---
-            ..........h.......
-            ..................
-            ........h.........
-            ..........h.......
-            ..................
-            ...wwwwwrrrwwwww..
-            ...kkkkkkrkkkkkk..
-            ...ppppppppppppp..
+            ....www.h...www...
+            ....www.....www...
+            ....www..h..www...
+            ...hwww.....www...
+            ..............h...
+            ...........hh.....
+            ...ssssssrssssss..
+            ...pppppprpppppp..
             """#
         case .tired: #"""
             ---
@@ -409,19 +421,24 @@ public enum BuiltInSkin: String, Sendable, CaseIterable {
         case .zombie: #"""
             ---
             name: Zombie crab
-            body: #8DA67E
-            eyes: #450A0A
-            top: 0
-            d: #5E7A52
-            r: #9F1239
+            body: #84A66B
+            eyes: #FDE68A
+            top: -1
+            under: pqsd
+            p: #F9A8D4
+            q: #EC4899
+            s: #34482A
+            d: #5B7A48
             b: #3B5B8C
+            r: #9F1239
             ---
-            .........dd.......
-            ..........d.......
-            ..................
-            ..................
-            .............r....
-            ............r.r...
+            ....pqp...........
+            ...pqppq..........
+            ...rsss.....sss...
+            ...rsss.....sss...
+            ....sss.....sss...
+            ....sss....dsss...
+            ......dd..........
             ...bbbbbbbbbbbbb..
             ...b.bb..bbb.b.b..
             """#

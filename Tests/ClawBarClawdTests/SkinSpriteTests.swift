@@ -92,6 +92,22 @@ import ClawBarShared
         #expect(color(plain[0]) == Palette.clawdBody && !plain.contains { color($0) == Self.hat })
     }
 
+    @Test func anUnderLayerGoesBetweenTheBodyAndTheEyes() {
+        let visor = RGBA("#FF00FFFF")
+        var skin = Self.skin
+        skin.layers.append(SkinLayer(color: visor, pixels: [SkinPixel(x: 5, y: 2)], under: true))
+        func colors(_ ops: [DrawOp]) -> [RGBA] { ops.compactMap { if case let .rects(_, c, _) = $0 { c } else { nil } } }
+
+        let engine = ClawdEngine(random: ScriptedRandom(), now: t0)
+        engine.perform(.auto)
+        engine.wear(skin)
+        let drawn = colors(engine.step(env()).ops)
+        #expect(Array(drawn.prefix(3)) == [skin.body, visor, skin.eyes])
+        #expect(drawn.lastIndex(of: Self.hat).map { $0 > 2 } == true)
+        // The Settings picker draws him in the same order.
+        #expect(colors(ClawdPreview.standing(in: skin)) == [skin.body, visor, skin.eyes, Self.hat])
+    }
+
     @Test func thePreviewIsHimStandingInTheSkin() {
         let ops = ClawdPreview.standing(in: Self.skin)
         let geo = ClawdSprite.render(ClawdPose(), skin: Self.skin)
