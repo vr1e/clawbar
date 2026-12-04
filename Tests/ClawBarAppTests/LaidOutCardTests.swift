@@ -66,6 +66,43 @@ import ClawBarShared
         #expect(differed > 20 && heartsCameBack > 0)
     }
 
+    /// The triggers a changed view state or a new rect hides in the walk above, each on its own.
+    @Test func theScaleAndWhatShowsEachReportMovedOnTheirOwn() throws {
+        let card = try HostedCard()
+        card.tick()
+        card.relayout()
+
+        // A new scale moves the sky's regions before SwiftUI has laid anything out again.
+        var before = card.regions.tooltips, moves = card.moves
+        card.laidOut.scale = 2
+        #expect(card.regions.tooltips != before && card.moves > moves)
+        #expect(card.tooltips == card.regions.tooltips)
+        card.relayout()
+
+        // The sky switched off leaves the view state and every rect as they were.
+        let presented = card.engine.presented
+        before = card.regions.tooltips
+        moves = card.moves
+        try card.present { $0.config.showSky = false }
+        #expect(card.engine.presented == presented)
+        #expect(!before.filter { $0.id == .sky }.isEmpty && !card.regions.tooltips.contains { $0.id == .sky })
+        #expect(card.moves > moves && card.tooltips == card.regions.tooltips)
+
+        // Clawd hiding with no sky and no hearts changes no tooltip region. It still reports, so the hearts' tooltip
+        // never leans on the engine blanking them as he hides.
+        let quiet = try HostedCard(case: "loading") { $0.config.showSky = false }
+        quiet.tick()
+        #expect(!quiet.laidOut.hearts.visible)
+        let loading = quiet.engine.presented
+        moves = quiet.moves
+        try quiet.present(case: "loading") {
+            $0.config.showSky = false
+            $0.config.showMascot = false
+        }
+        #expect(quiet.engine.presented == loading && quiet.regions.rects(.sprite).isEmpty)
+        #expect(quiet.moves > moves)
+    }
+
     @Test func aRestingPointerGetsTheReadoutOnTheRefreshAfterLayoutAndLosesItWhenTheChartCloses() throws {
         let chart = try HostedCard(case: "history").center(.history)
         // A card that never laid a chart out, with the pointer resting where one will open.

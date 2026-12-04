@@ -37,8 +37,9 @@ final class HostedCard {
     }
 
     /// A data tick with another case's data and settings, synced as the app does.
-    func present(case name: String) throws {
-        let c = try #require(SnapshotCases.all().first { $0.name == name })
+    func present(case name: String = "sample", edit: (inout SnapshotCase) -> Void = { _ in }) throws {
+        var c = try #require(SnapshotCases.all().first { $0.name == name })
+        edit(&c)
         engine.present(SnapshotMode.input(for: c, lang: .en), skins: .builtIn)
         laidOut.sync()
     }
