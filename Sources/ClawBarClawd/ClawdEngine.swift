@@ -404,9 +404,8 @@ public final class ClawdEngine {
             let moved = rects.map { CGRect(x: box.origin.x + $0.origin.x, y: box.origin.y + $0.origin.y, width: $0.width, height: $0.height) }
             ops.append(.rects(moved, color, opacity: 1))
         }
-        layer(geo.body, sprite.skin.body)
-        for (rects, color) in geo.accessories(of: sprite.skin, under: true) { layer(rects, color) }
-        layer(geo.eyes, sprite.skin.eyes)
+        let (beneath, over) = geo.layers(in: sprite.skin)
+        for (rects, color) in beneath { layer(rects, color) }
         layer(geo.fx, Palette.clawdFx)
         layer(geo.sand, Palette.sand)
 
@@ -422,7 +421,7 @@ public final class ClawdEngine {
             ))
         }
         // The skin's paths come last in widget.xaml's Mascot canvas, after the sweat, but for its `under:` layers.
-        for (rects, color) in geo.accessories(of: sprite.skin, under: false) { layer(rects, color) }
+        for (rects, color) in over { layer(rects, color) }
 
         // Asleep: a 'z' floats up from behind the head and fades.
         if zzz {

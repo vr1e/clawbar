@@ -15,9 +15,7 @@ public enum ClawdPreview {
 
     /// Body, eyes and the skin's accessories in the engine's order, in the 36 × 26.4 sprite box's coordinates.
     public static func standing(in skin: Skin) -> [DrawOp] {
-        let geo = ClawdSprite.render(ClawdPose(), skin: skin)
-        let layers = [(geo.body, skin.body)] + geo.accessories(of: skin, under: true) + [(geo.eyes, skin.eyes)]
-            + geo.accessories(of: skin, under: false)
-        return layers.filter { !$0.0.isEmpty }.map { .rects($0.0, $0.1, opacity: 1) }
+        let (beneath, over) = ClawdSprite.render(ClawdPose(), skin: skin).layers(in: skin)
+        return (beneath + over).filter { !$0.0.isEmpty }.map { .rects($0.0, $0.1, opacity: 1) }
     }
 }

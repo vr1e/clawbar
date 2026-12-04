@@ -33,9 +33,12 @@ struct SpriteGeometry: Sendable, Equatable {
     /// One per layer of the skin, in its order; a hat reaches above the box.
     var accessories: [[CGRect]] = []
 
-    /// The skin's layers that go beneath the eyes, or the ones over them, each with its colour.
-    func accessories(of skin: Skin, under: Bool) -> [([CGRect], RGBA)] {
-        zip(accessories, skin.layers).filter { $0.1.under == under }.map { ($0.0, $0.1.color) }
+    /// The skin's draw order, each layer with its colour: what goes beneath the engine's effects, and what goes over.
+    func layers(in skin: Skin) -> (beneath: [([CGRect], RGBA)], over: [([CGRect], RGBA)]) {
+        func worn(under: Bool) -> [([CGRect], RGBA)] {
+            zip(accessories, skin.layers).filter { $0.1.under == under }.map { ($0.0, $0.1.color) }
+        }
+        return ([(body, skin.body)] + worn(under: true) + [(eyes, skin.eyes)], worn(under: false))
     }
 }
 

@@ -20,6 +20,8 @@ import ClawBarShared
         }
     }
 
+    private func color(_ op: DrawOp) -> RGBA? { if case let .rects(_, c, _) = op { c } else { nil } }
+
     @Test func standingTheyMergeIntoRunsPerRow() {
         #expect(cells(ClawdPose()) == [[3, -2, 2], [7, -2, 1], [5, 4, 1], [5, 9, 1]])
         let r = ClawdSprite.render(ClawdPose(), skin: Self.skin).accessories[0][0]
@@ -81,7 +83,6 @@ import ClawBarShared
         engine.perform(.sweat(true))
         engine.wear(Self.skin)
         let ops = engine.step(env()).ops
-        func color(_ op: DrawOp) -> RGBA? { if case let .rects(_, c, _) = op { c } else { nil } }
         #expect(color(ops[0]) == Self.skin.body && color(ops[1]) == Self.skin.eyes)
         let sweat = ops.firstIndex { color($0) == Palette.sweat }
         let hat = ops.firstIndex { color($0) == Self.hat }
@@ -96,16 +97,15 @@ import ClawBarShared
         let visor = RGBA("#FF00FFFF")
         var skin = Self.skin
         skin.layers.append(SkinLayer(color: visor, pixels: [SkinPixel(x: 5, y: 2)], under: true))
-        func colors(_ ops: [DrawOp]) -> [RGBA] { ops.compactMap { if case let .rects(_, c, _) = $0 { c } else { nil } } }
 
         let engine = ClawdEngine(random: ScriptedRandom(), now: t0)
         engine.perform(.auto)
         engine.wear(skin)
-        let drawn = colors(engine.step(env()).ops)
+        let drawn = engine.step(env()).ops.compactMap(color)
         #expect(Array(drawn.prefix(3)) == [skin.body, visor, skin.eyes])
-        #expect(drawn.lastIndex(of: Self.hat).map { $0 > 2 } == true)
+        #expect(drawn.contains(Self.hat))
         // The Settings picker draws him in the same order.
-        #expect(colors(ClawdPreview.standing(in: skin)) == [skin.body, visor, skin.eyes, Self.hat])
+        #expect(ClawdPreview.standing(in: skin).compactMap(color) == [skin.body, visor, skin.eyes, Self.hat])
     }
 
     @Test func thePreviewIsHimStandingInTheSkin() {
