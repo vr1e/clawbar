@@ -40,6 +40,13 @@ import ClawBarShared
         #expect(s?.body == Skin.classic.body)
     }
 
+    @Test func underNamesTheLettersDrawnBeneathTheEyes() {
+        let s = Skin.parse("---\nunder: Vx\nk: #111111\nv: #222222\n---\nkv\n", id: "a")
+        // Its case is ignored as the letters' is, and a letter without a colour names nothing.
+        #expect(s?.layers.map(\.under) == [false, true])
+        #expect(s?.layers.map(\.color) == [RGBA("#FF111111"), RGBA("#FF222222")])
+    }
+
     @Test func badValuesKeepTheirDefaults() {
         let s = Skin.parse("---\nname:\nbody: pink\neyes: #12345\ntop: +2\nk: #GG0000\n---\nk\n", id: "mine")
         #expect(s == Skin(id: "mine", name: "mine", body: Skin.classic.body, eyes: Skin.classic.eyes, layers: []))

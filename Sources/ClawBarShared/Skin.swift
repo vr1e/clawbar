@@ -1,6 +1,7 @@
 import Foundation
 
-/// Clawd's colours and the pixel accessories drawn over him: skins.ps1's skin, built in or read from a file.
+/// Clawd's colours and the pixel accessories drawn over him: skins.ps1's skin, built in or read from a file, with
+/// ClawBar's own `under:` key.
 public struct Skin: Sendable, Hashable {
     /// The file's name, lowercased: what config.json's `skin` names.
     public var id: String
@@ -36,6 +37,7 @@ public struct Skin: Sendable, Hashable {
         // PowerShell's hashtable ignores case, so `r` and `R` are one letter and its last colour wins.
         var colors: [String: RGBA] = [:]
         var top: Int?
+        var under: Set<String> = []
         for line in lines(m[1] ?? "") {
             guard let kv = Rx.first(keyValue, in: line), let k = kv[1] else { continue }
             let v = kv[2] ?? ""
@@ -45,6 +47,8 @@ public struct Skin: Sendable, Hashable {
             case "body": if let color { skin.body = color }
             case "eyes": if let color { skin.eyes = color }
             case "top": if Rx.matches(integer, v), let n = Int(v) { top = n }
+            // The original's parser skips this key, so there these letters draw over the eyes like the rest.
+            case "under": under = Set(v.lowercased().map { String($0) })
             default: if k.utf16.count == 1, let color { colors[k.lowercased()] = color }
             }
         }
@@ -62,7 +66,7 @@ public struct Skin: Sendable, Hashable {
                 pixels[letter, default: []].append(SkinPixel(x: x, y: first + y))
             }
         }
-        skin.layers = order.map { SkinLayer(color: colors[$0]!, pixels: pixels[$0]!) }
+        skin.layers = order.map { SkinLayer(color: colors[$0]!, pixels: pixels[$0]!, under: under.contains($0)) }
         return skin
     }
 
@@ -82,10 +86,13 @@ public struct Skin: Sendable, Hashable {
 public struct SkinLayer: Sendable, Hashable {
     public var color: RGBA
     public var pixels: [SkinPixel]
+    /// Drawn beneath his eyes instead of over them, so they still blink on a visor or in a socket.
+    public var under: Bool
 
-    public init(color: RGBA, pixels: [SkinPixel]) {
+    public init(color: RGBA, pixels: [SkinPixel], under: Bool = false) {
         self.color = color
         self.pixels = pixels
+        self.under = under
     }
 }
 
