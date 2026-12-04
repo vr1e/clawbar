@@ -53,9 +53,12 @@ struct CardRegion: Equatable {
 struct CardRegions {
     var all: [CardRegion] = []
 
-    /// `view` is the presented view state: the card may show a haywire one.
-    static func make(view: WidgetViewState, app: AppModel, animation: AnimationModel, layout: LayoutModel) -> CardRegions {
-        let rects = layout.rects, k = app.scale
+    /// The laid-out card's seam, on plain values so the geometry tests reach it. `view` is the presented view state:
+    /// the card may show a haywire one. `sprite` is Clawd's rect in the play area, in base units.
+    static func make(
+        view: WidgetViewState, scale k: Double, mascotVisible: Bool, skyVisible: Bool, sprite: CGRect, heartsVisible: Bool,
+        rects: [CardRectID: CGRect], numberWidth: Double
+    ) -> CardRegions {
         var regions = CardRegions()
         func add(_ rect: CGRect?, _ role: CardRegion.Role) {
             if let rect { regions.all.append(CardRegion(rect: rect, role: role)) }
@@ -67,16 +70,15 @@ struct CardRegions {
             if !part.tooltip.isEmpty { add(rect, .tooltip(.part(part.id))) }
         }
         // The hearts' text changes every tick; it is read when shown, so only visibility matters here.
-        if animation.hearts.visible, app.mascotVisible { add(rects[.hearts], .tooltip(.hearts)) }
+        if heartsVisible, mascotVisible { add(rects[.hearts], .tooltip(.hearts)) }
         if view.history != nil { add(rects[.history], .chart) }
         guard let row = rects[.percentRow] else { return regions }
-        if app.skyVisible {
+        if skyVisible {
             let band = CGRect(x: row.minX, y: row.minY, width: row.width, height: PlayArea.height * k)
             for rect in sky(band: band, number: rects[.number]) { add(rect, .sky) }
         }
-        let sprite = animation.clawd.spriteRect
-        if app.mascotVisible, !sprite.isEmpty {
-            let ground = PlayArea.ground(row: row, numberWidth: layout.numberWidth, scale: k)
+        if mascotVisible, !sprite.isEmpty {
+            let ground = PlayArea.ground(row: row, numberWidth: numberWidth, scale: k)
             add(CGRect(
                 x: ground.x + sprite.minX * k, y: ground.y + sprite.minY * k, width: sprite.width * k, height: sprite.height * k
             ), .sprite)

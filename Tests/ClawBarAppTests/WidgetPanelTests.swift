@@ -76,31 +76,16 @@ final class ScreenBox {
     }
 }
 
-/// Mouse-downs through the panel's real routing: window coordinates, card space, published rects.
-@MainActor
-final class StubPanelDelegate: WidgetPanelDelegate {
-    let card: LaidOutCard
-    /// The pointer as the panel reported it, nil once it left.
-    var pointer: CGPoint?
-    init(_ card: LaidOutCard) { self.card = card }
-    func regions() -> CardRegions { card.regions }
-    func clawdClicked() {}
-    func clicked(_ click: CardClick) {}
-    func developerMenu() -> NSMenu? { nil }
-    func pointerMoved(to p: CGPoint, over regions: CardRegions) { pointer = p }
-    func pointerLeft() { pointer = nil }
-}
-
+/// Mouse events through the panel's real routing: window coordinates, card space, the laid-out card's regions.
 @MainActor
 @Suite struct PanelRouteTests {
-    func setUp() -> (WidgetPanel, LaidOutCard, StubPanelDelegate) {
-        let card = LaidOutCard()
-        let panel = WidgetPanel(content: card.host)
-        panel.fit(contentSize: card.layout.cardSize)
+    func setUp(case name: String = "sample") throws -> (WidgetPanel, HostedCard) {
+        let card = try HostedCard(case: name)
+        card.tick()
+        let panel = WidgetPanel(content: card.host, card: card.laidOut)
+        panel.fit(contentSize: card.laidOut.size)
         card.host.layoutSubtreeIfNeeded()
-        let delegate = StubPanelDelegate(card)
-        panel.widgetDelegate = delegate
-        return (panel, card, delegate)
+        return (panel, card)
     }
 
     func event(_ type: NSEvent.EventType, at p: CGPoint, in panel: WidgetPanel, flags: NSEvent.ModifierFlags = []) -> NSEvent {
@@ -113,7 +98,7 @@ final class StubPanelDelegate: WidgetPanelDelegate {
     }
 
     @Test func windowPointsLandInCardSpace() throws {
-        let (panel, card, _) = setUp()
+        let (panel, card) = try setUp()
         let p = try card.center(.hide)
         let e = event(.leftMouseDown, at: p, in: panel)
         let back = panel.cardPoint(e.locationInWindow)
@@ -121,8 +106,7 @@ final class StubPanelDelegate: WidgetPanelDelegate {
     }
 
     @Test func leftDownsRouteToDragClawdOrTheControl() throws {
-        let (panel, card, delegate) = setUp()
-        _ = delegate
+        let (panel, card) = try setUp()
         #expect(panel.route(event(.leftMouseDown, at: try card.center(.number), in: panel)) == .drag)
         let sprite = try #require(card.regions.rects(.sprite).first)
         #expect(panel.route(event(.leftMouseDown, at: CGPoint(x: sprite.midX, y: sprite.midY), in: panel)) == .clawd)
@@ -131,8 +115,7 @@ final class StubPanelDelegate: WidgetPanelDelegate {
     }
 
     @Test func rightAndControlClicksOpenTheMenuOnlyOverClawdAndTheSky() throws {
-        let (panel, card, delegate) = setUp()
-        _ = delegate
+        let (panel, card) = try setUp()
         let row = try card.rect(.percentRow)
         let sky = CGPoint(x: row.maxX - 8 * card.k, y: row.minY + 8 * card.k)
         #expect(panel.route(event(.rightMouseDown, at: sky, in: panel)) == .devMenu)
@@ -141,23 +124,22 @@ final class StubPanelDelegate: WidgetPanelDelegate {
         #expect(panel.route(event(.rightMouseDown, at: try card.center(.hide), in: panel)) == .pass)
     }
 
-    @Test func thePointerReachesTheAppInCardSpaceUntilItLeaves() throws {
-        let (panel, card, delegate) = setUp()
-        let p = try card.center(.number)
-        panel.mouseMoved(with: event(.mouseMoved, at: p, in: panel))
-        let reported = try #require(delegate.pointer)
-        #expect(abs(reported.x - p.x) < 0.01 && abs(reported.y - p.y) < 0.01)
+    @Test func thePointerReachesTheCardInCardSpaceUntilItLeaves() throws {
+        let (panel, card) = try setUp(case: "history")
+        // The chart reads out the pointer's x, so its readout shows where the card took the pointer to be.
+        panel.mouseMoved(with: event(.mouseMoved, at: try card.center(.history), in: panel))
+        let readout = try #require(card.engine.historyHover)
+        #expect(abs(readout.x - 118) < 0.01)
         let exit = NSEvent.enterExitEvent(
             with: .mouseExited, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
             context: nil, eventNumber: 0, trackingNumber: 0, userData: nil
         )!
         panel.mouseExited(with: exit)
-        #expect(delegate.pointer == nil)
+        #expect(card.engine.historyHover == nil)
     }
 
     @Test func otherEventsAreLeftToAppKit() throws {
-        let (panel, card, delegate) = setUp()
-        _ = delegate
+        let (panel, card) = try setUp()
         #expect(panel.route(event(.leftMouseUp, at: try card.center(.hide), in: panel)) == .pass)
         #expect(panel.route(event(.mouseMoved, at: try card.center(.number), in: panel)) == .pass)
     }

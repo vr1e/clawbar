@@ -313,21 +313,26 @@ enum SnapshotMode {
 
     /// The card at 2 pixels per point, with Clawd and the sky after a few seeded ticks.
     static func renderCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> CGImage? {
-        let (card, layout) = settledCard(c, lang: lang, scale: k)
-        return CardRenderer.render(card, scale: k, layout: layout)
+        settledCard(c, lang: lang, scale: k).renderer.draw()
     }
 
-    /// The card's input with its animation settled, and the layout its first pass measured.
-    static func settledCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> (CardRenderer.Input, LayoutModel) {
+    /// The case's card engine with its animation settled, and the renderer that laid its card out.
+    static func settledCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> (engine: CardEngine, renderer: CardRenderer) {
+        let engine = engine(for: c, lang: lang)
+        // Laid out first: the number sets the play area Clawd walks in, and the card's size what a scene covers.
+        let renderer = CardRenderer(engine, scale: k)
+        settle(engine, c, measure: renderer.card.measure)
+        renderer.card.sync()
+        return (engine, renderer)
+    }
+
+    /// A seeded card engine presenting the case, its pointer on the chart where the case has one.
+    static func engine(for c: SnapshotCase, lang: Lang) -> CardEngine {
         let input = input(for: c, lang: lang)
         let engine = CardEngine(random: SeededRandomSource(seed: 7), config: input.config, skins: .builtIn, now: Samples.now)
         engine.present(input, skins: .builtIn)
         engine.hover(chartX: c.hoverX)
-        let layout = LayoutModel()
-        // A first pass measures the number, which sets the play area Clawd walks in, and the card a scene covers.
-        _ = CardRenderer.render(CardRenderer.input(engine), scale: k, layout: layout)
-        settle(engine, c, measure: layout.measure(scale: k))
-        return (CardRenderer.input(engine), layout)
+        return engine
     }
 
     /// Clawd and the sky or the scene after the case's ticks from `Samples.now`, its sky overrides set as the

@@ -52,6 +52,10 @@ _Avoid_: picture
 The decisions of what the card shows: the presenter's view state and the animation frame, with the haywire and the chart's readout laid over them. It takes the data snapshot, the settings, what the card measured and the pointer; only the card's drawing reads its haywire view state, every other reader the presented one.
 _Avoid_: composer, widget engine (the widget includes the menu bar item), controller
 
+**Laid-out card**:
+The card engine's output put into the card's views and measured. It copies what the engine has into what the views observe, each only when it changed, keeps the rects the card published and the pointer, and derives the regions and the chart's readout from them. The widget panel, the offscreen renderer behind `--snapshot` and `--record`, and the tests each host its view and drive its engine.
+_Avoid_: card host (the panel's content view), card model, card controller
+
 **Action**:
 A request from the user or another process: a click on a card control, a status menu item, a Settings change or a `--command`. The app engine turns each one into at most one effect.
 _Avoid_: command (the data engine's word, though `--command` sends an action), event, intent
@@ -97,7 +101,7 @@ A piece of the card the pointer can reach, as the presenter names it: a header b
 _Avoid_: element, item, block, control (a role), the moving parts
 
 **Region**:
-A rect of the card, in card space, with one role. The window derives them from the shown parts, the rects the card published, Clawd's sprite and the hearts; clicks, the cursor, the tooltips and the chart's readout all read that one list.
+A rect of the card, in card space, with one role. The laid-out card derives them from the shown parts, the rects the card published, Clawd's sprite and the hearts; clicks, the cursor, the tooltips and the chart's readout all read that one list.
 _Avoid_: hit rect, hit map, zone, area (the play area's)
 
 **Role**:

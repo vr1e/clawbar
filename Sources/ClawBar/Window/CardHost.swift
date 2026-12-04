@@ -2,27 +2,22 @@ import AppKit
 import SwiftUI
 import ClawBarShared
 
-/// The card pinned to the window's top-left, scaled by k.
+/// The card pinned to the window's top-left.
 struct WidgetRootView: View {
-    let app: AppModel
-    let animation: AnimationModel
-    let layout: LayoutModel
+    let card: LaidOutCardView
 
     var body: some View {
-        CardView(app: app, animation: animation, layout: layout)
-            .environment(\.uiScale, app.scale)
-            .fixedSize()
-            // While the window catches up with a new size, the card stays at the top-left.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // While the window catches up with a new size, the card stays at the top-left.
+        card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
 /// The panel's content view: hosts the card and takes every hit itself, so tooltips and the cursor live on one
 /// view SwiftUI never manages. The panel routes clicks before views see them; the card has no gestures.
 final class CardHostView: HostView<WidgetRootView> {
-    convenience init(root: WidgetRootView) {
+    convenience init(card: LaidOutCard) {
         // A real size from the start, so the first layout pass measures the card.
-        self.init(rootView: root, size: CGSize(width: CardView.width, height: 300))
+        self.init(rootView: WidgetRootView(card: card.view), size: CGSize(width: CardView.width, height: 300))
         // The window follows the card's measured size; SwiftUI must not resize it on its own.
         hosting.sizingOptions = []
     }

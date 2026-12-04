@@ -63,7 +63,7 @@ let package = Package(
         .testTarget(name: "ClawBarGameTests", dependencies: ["ClawBarGame", "ClawBarShared"], swiftSettings: testSettings),
         .testTarget(
             name: "ClawBarAppTests",
-            dependencies: ["ClawBar", "ClawBarShared"],
+            dependencies: ["ClawBar", "ClawBarCard", "ClawBarShared"],
             swiftSettings: testSettings + [.defaultIsolation(MainActor.self)]
         ),
     ]

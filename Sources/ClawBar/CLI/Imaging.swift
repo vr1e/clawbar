@@ -5,44 +5,29 @@ import UniformTypeIdentifiers
 import ClawBarCard
 import ClawBarShared
 
-/// The card drawn offscreen, for snapshots and recordings.
-enum CardRenderer {
-    /// One render: the view state, what shows, and the animation's frame.
-    struct Input {
-        var view: WidgetViewState
-        var mascotVisible: Bool
-        var skyVisible: Bool
-        var animation: AnimationFrame
-        var historyHover: HistoryHover?
+/// The laid-out card drawn offscreen, for snapshots and recordings. Its driver steps the engine with `card.measure`,
+/// syncs `card` and draws.
+final class CardRenderer {
+    let card: LaidOutCard
+
+    /// Lays the card out at scale `k`, so its measure is real before the driver's first step.
+    init(_ engine: CardEngine, scale k: Double, developerCaption: Bool = true) {
+        card = LaidOutCard(engine, scale: k, developerCaption: developerCaption)
+        _ = draw()
     }
 
-    /// The card as the engine has it now.
-    static func input(_ card: CardEngine) -> Input {
-        Input(
-            view: card.shown, mascotVisible: card.mascotVisible, skyVisible: card.skyVisible, animation: card.frame,
-            historyHover: card.historyHover
-        )
-    }
-
-    /// The card at scale `k`, `pixelScale` pixels per point. Renders twice when needed so the number's
-    /// measured width (which places Clawd) has settled; pass the same `layout` across frames to skip that.
-    static func render(_ input: Input, scale k: Double, pixelScale: Double = 2, layout: LayoutModel = LayoutModel()) -> CGImage? {
-        let app = AppModel()
-        app.view = input.view
-        app.scale = k
-        app.mascotVisible = input.mascotVisible
-        app.skyVisible = input.skyVisible
-        app.historyHover = input.historyHover
-        let animation = AnimationModel()
-        animation.publish(input.animation)
-        func pass() -> CGImage? {
-            let renderer = ImageRenderer(content: CardView(app: app, animation: animation, layout: layout).environment(\.uiScale, k))
-            renderer.scale = pixelScale
-            return renderer.cgImage
-        }
-        let width = layout.numberWidth
-        let first = pass()
-        return layout.numberWidth == width ? first : pass()
+    /// The card as last synced, at 2 pixels per point; drawn again until the number's measured width, which places
+    /// Clawd, has settled.
+    func draw() -> CGImage? {
+        var image: CGImage?
+        var width: Double
+        repeat {
+            width = card.measure.numberWidth
+            let renderer = ImageRenderer(content: card.view)
+            renderer.scale = 2
+            image = renderer.cgImage
+        } while card.measure.numberWidth != width
+        return image
     }
 }
 

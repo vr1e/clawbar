@@ -4,7 +4,7 @@ import Testing
 @testable import ClawBar
 import ClawBarShared
 
-/// The regions from hand-filled models: what the card shows, the rects it published, Clawd's layer.
+/// The regions from plain values: what the card shows, the rects it published, Clawd's sprite.
 @MainActor
 @Suite struct CardRegionsTests {
     /// A row of 236 × 40 at (13, 34), a number of 50 × 39.9 at its bottom left, k = 1.
@@ -18,17 +18,10 @@ import ClawBarShared
         _ view: WidgetViewState = .sample, rects: [CardRectID: CGRect] = [:], mascot: Bool = true, sky: Bool = true,
         hearts: Bool = false, sprite: CGRect = .zero
     ) -> CardRegions {
-        let app = AppModel(), animation = AnimationModel(), layout = LayoutModel()
-        app.view = view
-        app.scale = 1
-        app.mascotVisible = mascot
-        app.skyVisible = sky
-        var clawd = ClawdFrame.empty
-        clawd.spriteRect = sprite
-        clawd.hearts = HeartsFrame(visible: hearts, shownHalves: 6)
-        animation.publish(clawd)
-        for (id, rect) in rects { layout.set(id, rect) }
-        return .make(view: app.view, app: app, animation: animation, layout: layout)
+        .make(
+            view: view, scale: 1, mascotVisible: mascot, skyVisible: sky, sprite: sprite, heartsVisible: hearts, rects: rects,
+            numberWidth: 0
+        )
     }
 
     /// One rect per part, each in a row of its own.

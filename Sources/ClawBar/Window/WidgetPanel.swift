@@ -40,13 +40,9 @@ enum PanelRoute: Equatable {
 /// What the panel asks of the app.
 @MainActor
 protocol WidgetPanelDelegate: AnyObject {
-    func regions() -> CardRegions
     func clawdClicked()
     func clicked(_ click: CardClick)
     func developerMenu() -> NSMenu?
-    /// The pointer moved over the widget, in card space, over the regions the cursor was set from.
-    func pointerMoved(to p: CGPoint, over regions: CardRegions)
-    func pointerLeft()
 }
 
 /// The floating widget: borderless, never key, never activating the app, on every Space.
@@ -54,8 +50,11 @@ final class WidgetPanel: NSPanel {
     weak var widgetDelegate: WidgetPanelDelegate?
     var screens: @MainActor () -> ScreenLayout = { ScreenLayout.current() }
     private(set) var isTopmost = false
+    /// The card `content` hosts: its regions route the clicks, and the pointer is reported to it.
+    private let card: LaidOutCard?
 
-    init(content: NSView) {
+    init(content: NSView, card: LaidOutCard? = nil) {
+        self.card = card
         super.init(contentRect: CGRect(x: 0, y: 0, width: 262, height: 300), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
@@ -115,7 +114,7 @@ final class WidgetPanel: NSPanel {
 
     /// The one choke point for clicks: Clawd, the developer menu, drags and controls, from the card's regions.
     func route(_ event: NSEvent) -> PanelRoute {
-        guard event.type == .leftMouseDown || event.type == .rightMouseDown, let regions = widgetDelegate?.regions() else { return .pass }
+        guard event.type == .leftMouseDown || event.type == .rightMouseDown, let regions = card?.regions else { return .pass }
         let p = cardPoint(event.locationInWindow)
         let secondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
         switch regions.classify(p, isSecondary: secondary) {
@@ -146,20 +145,19 @@ final class WidgetPanel: NSPanel {
 
     override func mouseMoved(with event: NSEvent) {
         let p = cardPoint(event.locationInWindow)
-        let regions = widgetDelegate?.regions()
+        let regions = card?.pointerMoved(to: p)
         (regions?.wantsHand(at: p) == true ? NSCursor.pointingHand : NSCursor.arrow).set()
-        if let regions { widgetDelegate?.pointerMoved(to: p, over: regions) }
     }
 
     override func mouseExited(with event: NSEvent) {
         NSCursor.arrow.set()
-        widgetDelegate?.pointerLeft()
+        card?.pointerLeft()
     }
 
     /// A panel ordered out from under the pointer gets no exit event.
     override func orderOut(_ sender: Any?) {
         super.orderOut(sender)
-        widgetDelegate?.pointerLeft()
+        card?.pointerLeft()
     }
 
     /// Window coordinates to card space: points with the origin at the card's top-left.

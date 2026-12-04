@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 import ClawBarCard
 import ClawBarData
 import ClawBarPresenter
@@ -19,9 +18,7 @@ final class AppController: NSObject, WidgetPanelDelegate {
     /// The Mac's zone, for the presenter, the animation tick and the sky's tooltip alike.
     private let zone = TimeZone.autoupdatingCurrent
 
-    let app = AppModel()
-    let animation = AnimationModel()
-    let layout = LayoutModel()
+    private let laidOut: LaidOutCard
     private let host: CardHostView
     private let panel: WidgetPanel
     private let tooltips: TooltipRegistrar
@@ -40,8 +37,6 @@ final class AppController: NSObject, WidgetPanelDelegate {
     private var widgetVisible = false
     private var occluded = false
     private var regionRefreshPending = false
-    /// Card space, while the pointer is over the widget.
-    private var pointer: CGPoint?
 
     init(paths: AppPaths) {
         self.paths = paths
@@ -52,8 +47,9 @@ final class AppController: NSObject, WidgetPanelDelegate {
         skins = skinFolder.reloadIfChanged() ?? .builtIn
         data = DataController(config: config, paths: paths)
         card = CardEngine(random: SystemRandomSource(), config: config, skins: skins, now: Date())
-        host = CardHostView(root: WidgetRootView(app: app, animation: animation, layout: layout))
-        panel = WidgetPanel(content: host)
+        laidOut = LaidOutCard(card, scale: config.scale)
+        host = CardHostView(card: laidOut)
+        panel = WidgetPanel(content: host, card: laidOut)
         tooltips = TooltipRegistrar(view: host)
         let installed = LaunchAtLogin.managesLoginItem(installed: LaunchAtLogin.runsFromInstalledApp, paths: paths)
         loginItem = LoginItemController(service: MainAppLoginItem(), installed: installed, log: errorLog)
@@ -65,20 +61,18 @@ final class AppController: NSObject, WidgetPanelDelegate {
     func start() {
         apply(config: config, initial: true)
         panel.widgetDelegate = self
-        tooltips.text = { [unowned self] id in
-            CardRegions.text(id, view: card.presented, hearts: animation.hearts) { self.card.skyTooltip(now: Date(), timeZone: self.zone) }
-        }
-        layout.onCardSize = { [unowned self] _ in
+        tooltips.text = { [unowned self] in laidOut.tooltip($0, now: Date(), timeZone: zone) }
+        laidOut.onResize = { [unowned self] in
             // After SwiftUI's layout pass: resizing the window inside its geometry callback would re-enter it.
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self.panel.fit(contentSize: self.layout.cardSize)
+                    self.panel.fit(contentSize: self.laidOut.size)
                     // The window server takes the shadow from what is drawn, so redo it once the new size is on screen.
                     DispatchQueue.main.async { MainActor.assumeIsolated { self.panel.invalidateShadow() } }
                 }
             }
         }
-        layout.onRectsChange = { [unowned self] in scheduleRegionRefresh() }
+        laidOut.onRegionsMoved = { [unowned self] in scheduleRegionRefresh() }
         data.onChange = { [weak self] in self?.recompute() }
 
         statusItem.onToggle = { [unowned self] in perform(.menu(.toggleWidget)) }
@@ -88,7 +82,7 @@ final class AppController: NSObject, WidgetPanelDelegate {
 
         // The card publishes its size during layout; with sizingOptions = [] the hosting view reports none itself.
         host.hosting.layoutSubtreeIfNeeded()
-        let size = layout.cardSize == .zero ? host.hosting.fittingSize : layout.cardSize
+        let size = laidOut.size == .zero ? host.hosting.fittingSize : laidOut.size
         let topLeft = PanelPlacement.topLeft(saved: savedTopLeft, size: size, screens: panel.screens())
         panel.setFrame(WindowPlacement.frame(topLeft: topLeft, size: size, primaryMaxY: panel.screens().primaryMaxY), display: false)
 
@@ -163,9 +157,8 @@ final class AppController: NSObject, WidgetPanelDelegate {
         let view = card.presented
         statusItem.update(text: view.trayText, color: view.trayColor, mascot: view.trayMascot, tooltip: view.trayTooltip)
         game.update(caption: view.gameCaption, lang: config.lang, palette: view.palette)
-        publish()
+        laidOut.sync()
         syncAnimation()
-        scheduleRegionRefresh()
     }
 
     private func presenterInput(now: Date) -> PresenterInput {
@@ -174,21 +167,6 @@ final class AppController: NSObject, WidgetPanelDelegate {
             config: config, now: now, timeZone: zone, data: data.snapshot, tickError: configStore.isUnreadable,
             appVersion: AppInfo.version, homeDirectory: NSHomeDirectory()
         )
-    }
-
-    /// What the card engine has now, into the models the views observe; each is touched only when it changed.
-    private func publish() {
-        if app.mascotVisible != card.mascotVisible { app.mascotVisible = card.mascotVisible }
-        if app.skyVisible != card.skyVisible { app.skyVisible = card.skyVisible }
-        animation.publish(card.frame)
-        if app.view != card.shown { app.view = card.shown }
-        if app.historyHover != card.historyHover { app.historyHover = card.historyHover }
-    }
-
-    /// The chart's readout under the pointer, or the legend again once it is off the chart.
-    private func updateHistoryHover(_ regions: CardRegions? = nil) {
-        card.hover(chartX: pointer.flatMap { (regions ?? self.regions()).chartX(at: $0) })
-        publish()
     }
 
     /// Sync-Mascot: the animation runs only while the widget shows, is not covered and has something to move.
@@ -209,13 +187,8 @@ final class AppController: NSObject, WidgetPanelDelegate {
         // Topmost at the pointer, so covering windows count; the frame test first spares a WindowServer round trip.
         let over = panel.frame.contains(mouse)
             && NSWindow.windowNumber(at: mouse, belowWindowWithWindowNumber: 0) == panel.windowNumber
-        let heartsVisibleBefore = animation.hearts.visible
-        card.step(
-            now: Date(), timeZone: zone, measure: layout.measure(scale: config.scale),
-            pointerX: over ? mouse.x - panel.frame.minX : nil
-        )
-        publish()
-        if animation.hearts.visible != heartsVisibleBefore { scheduleRegionRefresh() }
+        card.step(now: Date(), timeZone: zone, measure: laidOut.measure, pointerX: over ? mouse.x - panel.frame.minX : nil)
+        laidOut.sync()
         if card.tickMilliseconds != animationInterval { syncAnimation() }
     }
 
@@ -232,7 +205,7 @@ final class AppController: NSObject, WidgetPanelDelegate {
         let c = reload.config
         config = c
         if !initial { data.apply(config: c) }
-        app.scale = c.scale
+        laidOut.scale = c.scale
         panel.alphaValue = c.opacity
         panel.apply(topmost: c.topmost)
         settings.update(config: c)
@@ -299,7 +272,7 @@ final class AppController: NSObject, WidgetPanelDelegate {
         panel.orderOut(nil)
         widgetVisible = false
         card.hide()
-        publish()
+        laidOut.sync()
         syncAnimation()
     }
 
@@ -310,22 +283,16 @@ final class AppController: NSObject, WidgetPanelDelegate {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 self.regionRefreshPending = false
-                let regions = self.regions()
-                self.tooltips.update(regions.tooltips)
-                // The chart can move or close under a resting pointer.
-                self.updateHistoryHover(regions)
+                self.tooltips.update(self.laidOut.refresh())
             }
         }
     }
 
     // MARK: WidgetPanelDelegate
 
-    func regions() -> CardRegions {
-        .make(view: card.presented, app: app, animation: animation, layout: layout)
-    }
-
     func clawdClicked() {
         card.click(now: Date())
+        laidOut.sync()
     }
 
     func clicked(_ click: CardClick) {
@@ -336,18 +303,9 @@ final class AppController: NSObject, WidgetPanelDelegate {
         DevMenuBuilder.menu(card.developerMenu()) { [unowned self] in performDev($0) }
     }
 
-    func pointerMoved(to p: CGPoint, over regions: CardRegions) {
-        pointer = p
-        updateHistoryHover(regions)
-    }
-
-    func pointerLeft() {
-        pointer = nil
-        updateHistoryHover()
-    }
-
     private func performDev(_ action: DevAction) {
         card.perform(action)
+        laidOut.sync()
         syncAnimation()
     }
 
