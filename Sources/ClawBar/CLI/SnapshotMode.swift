@@ -313,17 +313,17 @@ enum SnapshotMode {
 
     /// The card at 2 pixels per point, with Clawd and the sky after a few seeded ticks.
     static func renderCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> CGImage? {
-        settledCard(c, lang: lang, scale: k).renderer.draw()
+        settledCard(c, lang: lang, scale: k).laidOut.draw()
     }
 
-    /// The case's card engine with its animation settled, and the renderer that laid its card out.
-    static func settledCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> (engine: CardEngine, renderer: CardRenderer) {
+    /// The case's card engine with its animation settled, and its card laid out offscreen.
+    static func settledCard(_ c: SnapshotCase, lang: Lang, scale k: Double) -> (engine: CardEngine, laidOut: LaidOutCard) {
         let engine = engine(for: c, lang: lang)
         // Laid out first: the number sets the play area Clawd walks in, and the card's size what a scene covers.
-        let renderer = CardRenderer(engine, scale: k)
-        settle(engine, c, measure: renderer.laidOut.measure)
-        renderer.laidOut.sync()
-        return (engine, renderer)
+        let laidOut = LaidOutCard.offscreen(engine, scale: k)
+        settle(engine, c, measure: laidOut.measure)
+        laidOut.sync()
+        return (engine, laidOut)
     }
 
     /// A seeded card engine presenting the case, its pointer on the chart where the case has one.

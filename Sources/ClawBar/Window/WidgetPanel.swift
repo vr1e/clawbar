@@ -51,9 +51,9 @@ final class WidgetPanel: NSPanel {
     var screens: @MainActor () -> ScreenLayout = { ScreenLayout.current() }
     private(set) var isTopmost = false
     /// The card `content` hosts: its regions route the clicks, and the pointer is reported to it.
-    private let card: LaidOutCard?
+    private let card: LaidOutCard
 
-    init(content: NSView, card: LaidOutCard? = nil) {
+    init(content: NSView, card: LaidOutCard) {
         self.card = card
         super.init(contentRect: CGRect(x: 0, y: 0, width: 262, height: 300), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         hidesOnDeactivate = false
@@ -114,8 +114,8 @@ final class WidgetPanel: NSPanel {
 
     /// The one choke point for clicks: Clawd, the developer menu, drags and controls, from the card's regions.
     func route(_ event: NSEvent) -> PanelRoute {
-        guard event.type == .leftMouseDown || event.type == .rightMouseDown, let regions = card?.regions else { return .pass }
-        let p = cardPoint(event.locationInWindow)
+        guard event.type == .leftMouseDown || event.type == .rightMouseDown else { return .pass }
+        let regions = card.regions, p = cardPoint(event.locationInWindow)
         let secondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
         switch regions.classify(p, isSecondary: secondary) {
         case .clawd: return .clawd
@@ -145,19 +145,18 @@ final class WidgetPanel: NSPanel {
 
     override func mouseMoved(with event: NSEvent) {
         let p = cardPoint(event.locationInWindow)
-        let regions = card?.pointerMoved(to: p)
-        (regions?.wantsHand(at: p) == true ? NSCursor.pointingHand : NSCursor.arrow).set()
+        (card.pointerMoved(to: p).wantsHand(at: p) ? NSCursor.pointingHand : NSCursor.arrow).set()
     }
 
     override func mouseExited(with event: NSEvent) {
         NSCursor.arrow.set()
-        card?.pointerLeft()
+        card.pointerLeft()
     }
 
     /// A panel ordered out from under the pointer gets no exit event.
     override func orderOut(_ sender: Any?) {
         super.orderOut(sender)
-        card?.pointerLeft()
+        card.pointerLeft()
     }
 
     /// Window coordinates to card space: points with the origin at the card's top-left.

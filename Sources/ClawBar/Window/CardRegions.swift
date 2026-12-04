@@ -53,12 +53,21 @@ struct CardRegion: Equatable {
 struct CardRegions {
     var all: [CardRegion] = []
 
-    /// The laid-out card's seam, on plain values so the geometry tests reach it. `view` is the presented view state:
-    /// the card may show a haywire one. `sprite` is Clawd's rect in the play area, in base units.
-    static func make(
-        view: WidgetViewState, scale k: Double, mascotVisible: Bool, skyVisible: Bool, sprite: CGRect, heartsVisible: Bool,
-        rects: [CardRectID: CGRect], numberWidth: Double
-    ) -> CardRegions {
+    /// What the regions are made from besides the layout and Clawd's sprite: the laid-out card reports the regions
+    /// moved when any of it changes.
+    struct Inputs: Equatable {
+        /// The presented view state: the card may show a haywire one.
+        var view: WidgetViewState
+        var scale: Double
+        var mascotVisible: Bool
+        var skyVisible: Bool
+        var heartsVisible: Bool
+    }
+
+    /// The laid-out card's seam, on plain values so the geometry tests reach it. `sprite` is Clawd's rect in the play
+    /// area, in base units.
+    static func make(_ inputs: Inputs, sprite: CGRect, rects: [CardRectID: CGRect], numberWidth: Double) -> CardRegions {
+        let view = inputs.view, k = inputs.scale
         var regions = CardRegions()
         func add(_ rect: CGRect?, _ role: CardRegion.Role) {
             if let rect { regions.all.append(CardRegion(rect: rect, role: role)) }
@@ -70,14 +79,14 @@ struct CardRegions {
             if !part.tooltip.isEmpty { add(rect, .tooltip(.part(part.id))) }
         }
         // The hearts' text changes every tick; it is read when shown, so only visibility matters here.
-        if heartsVisible, mascotVisible { add(rects[.hearts], .tooltip(.hearts)) }
+        if inputs.heartsVisible, inputs.mascotVisible { add(rects[.hearts], .tooltip(.hearts)) }
         if view.history != nil { add(rects[.history], .chart) }
         guard let row = rects[.percentRow] else { return regions }
-        if skyVisible {
+        if inputs.skyVisible {
             let band = CGRect(x: row.minX, y: row.minY, width: row.width, height: PlayArea.height * k)
             for rect in sky(band: band, number: rects[.number]) { add(rect, .sky) }
         }
-        if mascotVisible, !sprite.isEmpty {
+        if inputs.mascotVisible, !sprite.isEmpty {
             let ground = PlayArea.ground(row: row, numberWidth: numberWidth, scale: k)
             add(CGRect(
                 x: ground.x + sprite.minX * k, y: ground.y + sprite.minY * k, width: sprite.width * k, height: sprite.height * k

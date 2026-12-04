@@ -9,15 +9,13 @@ import ClawBarShared
 @MainActor
 @Suite struct LaidOutCardTests {
     @Test func underTheHaywireEveryReaderButTheDrawingTakesThePresentedViewState() throws {
-        func chart(_ c: inout SnapshotCase) {
-            c.config.expanded = true
-            c.config.showHistory = true
-            c.data.history = Samples.history
-            c.data.projects = Samples.projects
+        let card = try HostedCard(case: "scene-cyberpunk-relic") {
+            $0.config.expanded = true
+            $0.config.showHistory = true
+            $0.data.history = Samples.history
+            $0.data.projects = Samples.projects
         }
-        let card = try HostedCard(case: "scene-cyberpunk-relic", edit: chart)
-        var c = try #require(SnapshotCases.all().first { $0.name == "scene-cyberpunk-relic" })
-        chart(&c)
+        let c = card.snapshotCase
         SnapshotMode.settle(card.engine, c, measure: card.laidOut.measure)
         card.laidOut.sync()
         card.relayout()

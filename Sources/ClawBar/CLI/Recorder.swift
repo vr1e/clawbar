@@ -23,13 +23,13 @@ enum Recorder {
 
     static func record(_ s: RecordScenario, maxFrames: Int = .max, seed: UInt64 = 42) -> [CGImage] {
         let run = ScenarioRun(s, seed: seed)
-        let renderer = CardRenderer(run.card, scale: 1, developerCaption: false)
+        let laidOut = LaidOutCard.offscreen(run.card, scale: 1, developerCaption: false)
         var cards: [CGImage] = []
         var cropHeight: Int?
-        while cards.count < maxFrames, run.next(renderer.laidOut.measure) != nil {
-            renderer.laidOut.sync()
-            guard let image = renderer.draw() else { break }
-            if run.crop, cropHeight == nil, let reset = renderer.laidOut.rects[.part(.reset)] {
+        while cards.count < maxFrames, run.next(laidOut.measure) != nil {
+            laidOut.sync()
+            guard let image = laidOut.draw() else { break }
+            if run.crop, cropHeight == nil, let reset = laidOut.rects[.part(.reset)] {
                 cropHeight = Int(((reset.maxY + 9) * 2).rounded(.up))
             }
             cards.append(image)

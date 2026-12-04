@@ -5,15 +5,14 @@ import UniformTypeIdentifiers
 import ClawBarCard
 import ClawBarShared
 
-/// The laid-out card drawn offscreen, for snapshots and recordings. Its driver steps the engine with
-/// `laidOut.measure`, syncs `laidOut` and draws.
-final class CardRenderer {
-    let laidOut: LaidOutCard
-
-    /// Lays the card out at scale `k`, so its measure is real before the driver's first step.
-    init(_ engine: CardEngine, scale k: Double, developerCaption: Bool = true) {
-        laidOut = LaidOutCard(engine, scale: k, developerCaption: developerCaption)
-        _ = draw()
+/// The laid-out card drawn offscreen, for snapshots and recordings. Its driver steps the engine with `measure`, syncs
+/// and draws.
+extension LaidOutCard {
+    /// Drawn once at scale `k`, so its measure is real before the driver's first step.
+    static func offscreen(_ engine: CardEngine, scale k: Double, developerCaption: Bool = true) -> LaidOutCard {
+        let laidOut = LaidOutCard(engine, scale: k, developerCaption: developerCaption)
+        _ = laidOut.draw()
+        return laidOut
     }
 
     /// The card as last synced, at 2 pixels per point; drawn again until the number's measured width, which places
@@ -22,11 +21,11 @@ final class CardRenderer {
         var image: CGImage?
         var width: Double
         repeat {
-            width = laidOut.measure.numberWidth
-            let renderer = ImageRenderer(content: laidOut.view)
+            width = measure.numberWidth
+            let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             image = renderer.cgImage
-        } while laidOut.measure.numberWidth != width
+        } while measure.numberWidth != width
         return image
     }
 }

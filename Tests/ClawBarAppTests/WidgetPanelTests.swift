@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 @testable import ClawBar
+import ClawBarCard
 import ClawBarShared
 
 /// Screens the test can swap under a live panel.
@@ -21,7 +22,8 @@ final class ScreenBox {
     let size = CGSize(width: 314, height: 300)
 
     func panel(_ box: ScreenBox) -> WidgetPanel {
-        let p = WidgetPanel(content: NSView())
+        let engine = CardEngine(random: SeededRandomSource(seed: 7), config: Config(), skins: .builtIn, now: Samples.now)
+        let p = WidgetPanel(content: NSView(), card: LaidOutCard(engine, scale: 1))
         p.screens = { box.layout }
         p.fit(contentSize: size)
         return p

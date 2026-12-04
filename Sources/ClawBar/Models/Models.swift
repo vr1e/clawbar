@@ -27,20 +27,12 @@ final class AnimationModel {
     var scene: SceneFrame?
 
     /// Stores a frame, touching each property only when it changed, so the hearts view sleeps through Clawd's ticks.
-    func publish(_ frame: ClawdFrame) {
-        var drawn = frame
+    func publish(_ frame: AnimationFrame) {
+        var drawn = frame.clawd
         drawn.hearts = .hidden
         if drawn != clawd { clawd = drawn }
-        if frame.hearts != hearts { hearts = frame.hearts }
-    }
-
-    func publish(_ frame: SkyFrame) {
-        if frame != sky { sky = frame }
-    }
-
-    func publish(_ frame: AnimationFrame) {
-        publish(frame.clawd)
-        publish(frame.sky)
+        if frame.clawd.hearts != hearts { hearts = frame.clawd.hearts }
+        if frame.sky != sky { sky = frame.sky }
         if frame.scene != scene { scene = frame.scene }
     }
 }
@@ -65,7 +57,7 @@ final class LayoutModel {
     @ObservationIgnored private(set) var rects: [CardRectID: CGRect] = [:]
     @ObservationIgnored private(set) var cardSize: CGSize = .zero
     @ObservationIgnored var onRectsChange: (() -> Void)?
-    @ObservationIgnored var onCardSize: ((CGSize) -> Void)?
+    @ObservationIgnored var onCardSize: (() -> Void)?
 
     func set(_ id: CardRectID, _ rect: CGRect?) {
         guard rects[id] != rect else { return }
@@ -85,6 +77,6 @@ final class LayoutModel {
     func setCardSize(_ size: CGSize) {
         guard size != cardSize else { return }
         cardSize = size
-        onCardSize?(size)
+        onCardSize?()
     }
 }

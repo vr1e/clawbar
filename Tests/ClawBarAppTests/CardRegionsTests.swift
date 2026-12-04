@@ -19,8 +19,8 @@ import ClawBarShared
         hearts: Bool = false, sprite: CGRect = .zero
     ) -> CardRegions {
         .make(
-            view: view, scale: 1, mascotVisible: mascot, skyVisible: sky, sprite: sprite, heartsVisible: hearts, rects: rects,
-            numberWidth: 0
+            CardRegions.Inputs(view: view, scale: 1, mascotVisible: mascot, skyVisible: sky, heartsVisible: hearts),
+            sprite: sprite, rects: rects, numberWidth: 0
         )
     }
 

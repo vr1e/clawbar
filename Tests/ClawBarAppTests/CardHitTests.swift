@@ -12,6 +12,8 @@ final class HostedCard {
     let engine: CardEngine
     let laidOut: LaidOutCard
     let host: NSHostingView<LaidOutCardView>
+    /// The case presented last, with the test's edit.
+    private(set) var snapshotCase: SnapshotCase
     /// The tooltip regions as of the last refresh: a test answers "the regions moved" at once.
     private(set) var tooltips: [TooltipRegion] = []
     /// How often the regions were reported moved.
@@ -19,9 +21,8 @@ final class HostedCard {
     private var now = Samples.now
 
     init(case name: String = "sample", scale k: Double = 1.2, edit: (inout SnapshotCase) -> Void = { _ in }) throws {
-        var c = try #require(SnapshotCases.all().first { $0.name == name })
-        edit(&c)
-        engine = SnapshotMode.engine(for: c, lang: .en)
+        snapshotCase = try Self.snapshotCase(name, edit)
+        engine = SnapshotMode.engine(for: snapshotCase, lang: .en)
         laidOut = LaidOutCard(engine, scale: k)
         host = NSHostingView(rootView: laidOut.view)
         laidOut.onRegionsMoved = { [unowned self] in
@@ -31,6 +32,12 @@ final class HostedCard {
         relayout()
     }
 
+    private static func snapshotCase(_ name: String, _ edit: (inout SnapshotCase) -> Void) throws -> SnapshotCase {
+        var c = try #require(SnapshotCases.all().first { $0.name == name })
+        edit(&c)
+        return c
+    }
+
     func relayout() {
         host.frame = CGRect(origin: .zero, size: host.fittingSize)
         host.layoutSubtreeIfNeeded()
@@ -38,9 +45,8 @@ final class HostedCard {
 
     /// A data tick with another case's data and settings, synced as the app does.
     func present(case name: String = "sample", edit: (inout SnapshotCase) -> Void = { _ in }) throws {
-        var c = try #require(SnapshotCases.all().first { $0.name == name })
-        edit(&c)
-        engine.present(SnapshotMode.input(for: c, lang: .en), skins: .builtIn)
+        snapshotCase = try Self.snapshotCase(name, edit)
+        engine.present(SnapshotMode.input(for: snapshotCase, lang: .en), skins: .builtIn)
         laidOut.sync()
     }
 

@@ -16,11 +16,11 @@ final class LaidOutCard {
     private let developerCaption: Bool
     /// Card space, while the pointer is over the card.
     private var pointer: CGPoint?
-    /// The presented view state as of the last sync, to tell when it changed; the regions read the engine's own.
-    private var synced: WidgetViewState
+    /// The regions' inputs as last reported, to tell when they changed.
+    private var reported: CardRegions.Inputs?
 
-    /// The regions may have moved: a sync changed the presented view state, what shows or the scale, or SwiftUI
-    /// published a new rect. The driver answers with `refresh`, once SwiftUI has laid the change out.
+    /// The regions may have moved: a sync or a new scale changed their inputs, or SwiftUI published a new rect. The
+    /// driver answers with `refresh`, once SwiftUI has laid the change out.
     var onRegionsMoved: (() -> Void)?
     /// The card's `size` changed, during SwiftUI's layout pass.
     var onResize: (() -> Void)?
@@ -28,10 +28,9 @@ final class LaidOutCard {
     init(_ engine: CardEngine, scale: Double, developerCaption: Bool = true) {
         self.engine = engine
         self.developerCaption = developerCaption
-        synced = engine.presented
         app.scale = scale
         layout.onRectsChange = { [weak self] in self?.onRegionsMoved?() }
-        layout.onCardSize = { [weak self] _ in self?.onResize?() }
+        layout.onCardSize = { [weak self] in self?.onResize?() }
         sync()
     }
 
@@ -43,32 +42,27 @@ final class LaidOutCard {
         set {
             guard newValue != app.scale else { return }
             app.scale = newValue
-            onRegionsMoved?()
+            reportIfMoved()
         }
     }
 
     /// What the engine has now, into the models the views observe; each is written only when it changed, so the
     /// hearts view sleeps through Clawd's ticks. The driver calls it after touching the engine.
     func sync() {
-        var moved = false
-        if app.mascotVisible != engine.mascotVisible {
-            app.mascotVisible = engine.mascotVisible
-            moved = true
-        }
-        if app.skyVisible != engine.skyVisible {
-            app.skyVisible = engine.skyVisible
-            moved = true
-        }
-        let heartsVisible = animation.hearts.visible
+        if app.mascotVisible != engine.mascotVisible { app.mascotVisible = engine.mascotVisible }
+        if app.skyVisible != engine.skyVisible { app.skyVisible = engine.skyVisible }
         animation.publish(developerCaption ? engine.frame : Self.captionless(engine.frame))
-        if animation.hearts.visible != heartsVisible { moved = true }
         if app.view != engine.shown { app.view = engine.shown }
         if app.historyHover != engine.historyHover { app.historyHover = engine.historyHover }
-        if synced != engine.presented {
-            synced = engine.presented
-            moved = true
-        }
-        if moved { onRegionsMoved?() }
+        reportIfMoved()
+    }
+
+    /// No layout reports a change in the regions' inputs, so this does.
+    private func reportIfMoved() {
+        let inputs = regionInputs
+        guard inputs != reported else { return }
+        reported = inputs
+        onRegionsMoved?()
     }
 
     private static func captionless(_ frame: AnimationFrame) -> AnimationFrame {
@@ -98,10 +92,13 @@ final class LaidOutCard {
 
     /// From the presented view state and what the views show now; derived on every call, never kept.
     var regions: CardRegions {
-        .make(
+        .make(regionInputs, sprite: animation.clawd.spriteRect, rects: layout.rects, numberWidth: layout.numberWidth)
+    }
+
+    private var regionInputs: CardRegions.Inputs {
+        CardRegions.Inputs(
             view: engine.presented, scale: app.scale, mascotVisible: app.mascotVisible, skyVisible: app.skyVisible,
-            sprite: animation.clawd.spriteRect, heartsVisible: animation.hearts.visible, rects: layout.rects,
-            numberWidth: layout.numberWidth
+            heartsVisible: animation.hearts.visible
         )
     }
 
@@ -114,11 +111,7 @@ final class LaidOutCard {
 
     /// The driver's answer to `onRegionsMoved`: the tooltip regions to register, and the chart's readout read again,
     /// since the chart can move or close under a resting pointer.
-    func refresh() -> [TooltipRegion] {
-        let regions = regions
-        readOut(regions)
-        return regions.tooltips
-    }
+    func refresh() -> [TooltipRegion] { readOut().tooltips }
 
     // MARK: Pointer
 
@@ -126,9 +119,7 @@ final class LaidOutCard {
     @discardableResult
     func pointerMoved(to p: CGPoint) -> CardRegions {
         pointer = p
-        let regions = regions
-        readOut(regions)
-        return regions
+        return readOut()
     }
 
     func pointerLeft() {
@@ -137,10 +128,13 @@ final class LaidOutCard {
         sync()
     }
 
-    /// The chart's readout under the pointer, or the legend again once it is off the chart.
-    private func readOut(_ regions: CardRegions) {
+    /// The chart's readout under the pointer, or the legend again once it is off the chart. Returns the regions the
+    /// pointer was read against.
+    private func readOut() -> CardRegions {
+        let regions = regions
         engine.hover(chartX: pointer.flatMap { regions.chartX(at: $0) })
         sync()
+        return regions
     }
 }
 
